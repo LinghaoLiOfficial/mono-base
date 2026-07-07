@@ -1,0 +1,18 @@
+===SYSTEM===
+{{ system_instruction }}
+===USER===
+Input:
+{% for field in input_fields -%}
+    {{ field.label }}: {{ field.value }}
+{% endfor %}
+
+Instructions: {{ task_instruction }}
+
+Output Format:
+{% for item in output_dimensions %}
+    {{ item.name }}: {{ item.description }}
+{% endfor %}
+
+Example:
+{{ example_output }}
+

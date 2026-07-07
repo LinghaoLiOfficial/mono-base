@@ -1,0 +1,17 @@
+===SYSTEM===
+{{ system_instruction }}
+===USER===
+输入:
+{% for field in input_fields -%}
+    {{ field.label }}: {{ field.value }}
+{% endfor %}
+
+说明: {{ task_instruction }}
+
+输出格式:
+{% for item in output_dimensions %}
+    {{ item.name }}: {{ item.description }}
+{% endfor %}
+
+示例:
+{{ example_output }}
