@@ -17,7 +17,7 @@ Prompt 模板从文件系统目录加载，模板语法使用 Jinja2；文本模
 - `PromptTemplate`：表示一个 Jinja2 模板、输入 JSON Schema 和输出 JSON Schema，负责在渲染前校验 prompt 输入变量，并使用预编译的 `jsonschema.Draft202012Validator` 与 `FormatChecker` 校验解析后的模型输出。
 - `PromptFactory`：加载包含 `prompt.j2`、`input_schema.json` 和 `output_schema.json` 的 prompt 目录。
 - `BaseLLMClient`：提供共享的 HTTP 配置和 client 生命周期行为。
-- `TextLLMClient`：渲染 prompt 或接收原始 messages，调用 chat completions，支持 streaming，支持 `enable_thinking`，在使用模板时解析 JSON 输出并按模板 schema 校验。
+- `TextLLMClient`：渲染 prompt 或接收原始 messages，调用 chat completions；非流式路径使用普通 `httpx.Client.post()`，streaming 路径使用 `httpx.Client.stream()` 消费 OpenAI-compatible SSE chunk；支持 `enable_thinking`，在非流式且使用模板时解析 JSON 输出并按模板 schema 校验。
 - `EmbeddingLLMClient`：调用 embeddings，支持单个字符串或字符串列表输入，并按 API 返回的 index 顺序返回向量。
 - `LLMClientFactory`：根据 `ModelType.TEXT` 或 `ModelType.EMBEDDING` 选择具体 client。
 - `SQLDatabaseConfig`：关系型数据库连接配置，封装 SQLAlchemy engine/session 常用参数，并通过 `async_mode` 决定同步或异步连接。
@@ -145,7 +145,7 @@ uv run pytest -q
 - Chat 和 embedding endpoint 采用 OpenAI-compatible 格式。`base_url` 可以是以 `/v1` 结尾的 API 根地址，也可以是以 `chat/completions` 或 `embeddings` 结尾的完整 endpoint。
 - 只有在使用 `PromptTemplate` 时，文本输入变量才会先通过 `input_schema.json` 校验，文本输出才会按 JSON 解析并通过 `output_schema.json` 校验；直接传入原始 messages 时返回文本内容。
 - `TextLLMClient.invoke()` 提供 `validate_input` 和 `validate_output` 两个参数，分别控制是否启用输入 schema 校验和输出 JSON/schema 校验；默认都为 `True`。
-- Streaming 当前逐段返回文本 delta，不聚合最终结果，也不对最终流式内容做 schema 校验。
+- Streaming 当前通过 `TextLLMClient.invoke(stream=True)` 或 `invoke_stream()` 启用，请求 payload 包含 `stream: true`，并逐行解析 `data:` SSE chunk 中的 `choices[0].delta.content` 或 `choices[0].text`；该路径逐段返回文本 delta，不聚合最终结果，也不对最终流式内容做 schema 校验。
 - 具体 prompt 的 `prompt.j2` 使用与 `prompts/common_prompt_zh.j2` 一致的分段格式：`===SYSTEM===`、`===USER===`，且 `===USER===` 内按顺序包含 `输入:`、`说明:`、`输出格式:`、`示例:`。
 
 ## 已知问题和后续事项

@@ -232,3 +232,10 @@
 - Actions: 检索项目中 `thread`、`concurrent`、`asyncio`、`executor`、`parallel`、`batch` 等并发相关用法，阅读 `monobase.llm`、`monobase.common.retry`、`monobase.db` 和项目文档中的同步/异步边界。
 - Result: 建议现阶段暂不新增独立多线程通用模块；当前项目更适合延续同步/异步显式分离的设计，只有出现多个模块重复实现有界并发、结果保序、失败收集、取消/超时和批处理限流时，再抽象轻量并发 helper。
 - Verification: 未运行测试；本次为架构评估与文档记录。
+
+## 2026-07-10 20:23 CST - 评估 LLM API 流式调用模式
+
+- Request: 用户要求评估当前项目中是否有 LLM 的 API 调用流式模式。
+- Actions: 检索 LLM、streaming、SSE、`httpx` 调用相关代码，阅读 `src/monobase/llm/clients.py`、`config.py`、Qwen streaming 示例、LLM API 文档和对应测试。
+- Result: 确认 `TextLLMClient` 已实现真实流式调用：`invoke(stream=True)` 会转入 `invoke_stream()`，通过 `httpx.Client.stream()` 向 OpenAI-compatible `chat/completions` 发送 `stream: true` payload，并逐行解析 SSE `data:` chunk 返回文本 delta。
+- Verification: 未运行测试；本次仅进行代码评估和文档记录。
